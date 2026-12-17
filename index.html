@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MasMPV</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="globe"></div>
+<div id="tip"></div>
+<div id="loading">Cargando el planeta…</div>
+
+<header id="brand" class="hud glass"><h1><img src="logo.png" alt="MasMPV"></h1></header>
+<div id="top" class="hud">
+  <div id="badge" class="glass"><i></i><span><strong id="count">0</strong> jugadores activos</span></div>
+  <button class="primary" id="create">+ Crear tu jugador</button>
+</div>
+<button id="donate" class="hud">♡ Donar</button>
+<nav id="social" class="hud glass" aria-label="Redes sociales"></nav>
+<div id="toast" role="status"></div>
+
+<dialog id="profile">
+  <button class="x" data-close aria-label="Cerrar">✕</button>
+  <h2 id="pName"></h2>
+  <p id="pPlace"></p>
+  <p style="margin:12px 0" id="pBio" class="muted"></p>
+  <p><a id="pLink" class="link" target="_blank" rel="noopener noreferrer">Ver su red social</a></p>
+  <button class="primary full" id="interest">Me interesa / Contactar</button>
+</dialog>
+
+<dialog id="login">
+  <button class="x" data-close aria-label="Cerrar">✕</button>
+  <h2>Inicia sesión</h2><small>Simulación: no escribas una contraseña real.</small>
+  <form id="loginForm">
+    <label>Tu nombre<input name="user" required></label>
+    <label>Tu correo<input type="email" name="email" required></label>
+    <button class="primary full">Entrar</button>
+  </form>
+</dialog>
+
+<dialog id="message">
+  <button class="x" data-close aria-label="Cerrar">✕</button>
+  <h2 id="mTitle"></h2><small>Su correo permanece oculto. El envío es simulado.</small>
+  <form id="messageForm">
+    <label>Asunto<input name="subject" required maxlength="80"></label>
+    <label>Mensaje<textarea name="body" rows="5" required maxlength="800"></textarea></label>
+    <button class="primary full">Enviar mensaje</button>
+  </form>
+</dialog>
+
+<dialog id="register">
+  <button class="x" data-close aria-label="Cerrar">✕</button>
+  <h2>Crea tu jugador</h2>
+  <form id="registerForm">
+    <label>Nombre<input name="name" required maxlength="50"></label>
+    <label>País<select name="country" id="country"></select></label>
+    <input type="hidden" name="lat" id="lat"><input type="hidden" name="lng" id="lng">
+    <label>Deporte<select name="sport" required><option>Fútbol</option><option>Baloncesto</option><option>Voleibol</option><option>Tenis</option><option>Atletismo</option><option>Natación</option><option>Judo</option><option>Skateboarding</option><option>Ciclismo</option><option>Otro</option></select></label>
+    <label>Referencias y trayectoria<textarea name="bio" rows="3" required maxlength="240"></textarea></label>
+    <label>Enlace a tu red social<input name="link" type="url" placeholder="https://instagram.com/tuusuario" required></label>
+    <label>Correo (privado)<input name="email" type="email" required></label>
+    <button class="primary full">Publicar mi jugador</button>
+  </form>
+</dialog>
+
+<dialog id="support">
+  <button class="x" data-close aria-label="Cerrar">✕</button>
+  <h2>Apoya el proyecto</h2><p class="muted">Tu aporte ayuda a dar visibilidad a más deportistas.</p>
+  <div id="donations"></div>
+</dialog>
+
+<script src="lib.js"></script>
+<script src="textures.js"></script>
+<script src="geo.js"></script>
+<script src="script.js"></script>
+<script src="extra.js"></script>
+<script src="intro.js"></script>
+<script src="auth.js"></script>
+</body>
+</html>
