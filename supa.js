@@ -4,6 +4,10 @@ const SUPABASE_URL="https://dmehelxwfzdhkcvebquo.supabase.co";
 /* Formspree (o similar) para recibir las solicitudes de publicidad en tu Gmail SIN mostrarlo en la página.
    Crea un formulario con tu correo y pega aquí su dirección, por ejemplo: "https://formspree.io/f/abcdwxyz" */
 const AD_ENDPOINT="";
+/* Cloudflare Turnstile (gratis): comprueba que quien crea la cuenta no es un robot.
+   Pega aquí la "Site key" (la pública). Vacío = sin verificación. */
+const TURNSTILE_SITE_KEY="";
+const TERMS_VERSION="2026-12";
 const SUPABASE_KEY="sb_publishable_ILzTJUDJ56BX8MXZH2paBA_NT2vxRrT";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
@@ -40,17 +44,34 @@ $("#gLogin").onclick=async()=>{
 $("#loginForm").innerHTML=`<label>Tu nombre<input name="user" maxlength="50" autocomplete="name"></label>
 <label>Tu correo<input type="email" name="email" required autocomplete="email"></label>
 <label>Contraseña<input type="password" name="pass" required minlength="6" autocomplete="current-password"></label>
+<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="terms" style="width:auto;margin-top:3px"><span>Acepto los <a href="#" class="link" data-terms>Términos y Política de privacidad</a></span></label>
+<div id="captcha" style="margin-top:10px"></div>
 <button class="primary full">Entrar</button><button type="button" class="full" id="signup">Crear cuenta</button>`;
+
+/* --- Verificación anti-robot (Turnstile) --- */
+let captchaToken=null, captchaId=null;
+if(TURNSTILE_SITE_KEY){
+  const t=document.createElement("script"); t.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; t.async=true;
+  t.onload=()=>{ captchaId=turnstile.render("#captcha",{sitekey:TURNSTILE_SITE_KEY,theme:"dark",callback:k=>captchaToken=k,"expired-callback":()=>captchaToken=null}); };
+  document.head.append(t);
+}
+const needCaptcha=()=>{ if(TURNSTILE_SITE_KEY&&!captchaToken){ toast("Confirma que no eres un robot"); return true; } };
+const resetCaptcha=()=>{ captchaToken=null; if(captchaId!==null) try{ turnstile.reset(captchaId); }catch{} };
+
 $("#loginForm").onsubmit=async e=>{
-  e.preventDefault(); const d=new FormData(e.target);
-  const {error}=await sb.auth.signInWithPassword({email:d.get("email"),password:d.get("pass")});
+  e.preventDefault(); if(needCaptcha()) return; const d=new FormData(e.target);
+  const {error}=await sb.auth.signInWithPassword({email:d.get("email"),password:d.get("pass"),options:{captchaToken:captchaToken||undefined}});
+  resetCaptcha();
   if(error) return toast("No se pudo entrar: "+error.message);
   e.target.reset(); afterLogin();
 };
 $("#signup").onclick=async()=>{
   const f=$("#loginForm"); if(!f.reportValidity()) return; const d=new FormData(f);
+  if(!f.elements.terms.checked) return toast("Debes aceptar los términos para crear la cuenta");
+  if(needCaptcha()) return;
   const {data,error}=await sb.auth.signUp({email:d.get("email"),password:d.get("pass"),
-    options:{data:{full_name:d.get("user")||String(d.get("email")).split("@")[0]},emailRedirectTo:location.origin+location.pathname}});
+    options:{data:{full_name:d.get("user")||String(d.get("email")).split("@")[0]},emailRedirectTo:location.origin+location.pathname,captchaToken:captchaToken||undefined}});
+  resetCaptcha();
   if(error) return toast("No se pudo crear la cuenta: "+error.message);
   f.reset(); if(data.session) afterLogin(); else toast("Revisa tu correo para confirmar la cuenta");
 };
@@ -70,6 +91,25 @@ $("#signup").onclick=async()=>{
   };
 }
 
+/* --- Términos y privacidad --- */
+document.body.insertAdjacentHTML("beforeend",`<dialog id="terms"><button class="x" aria-label="Cerrar">✕</button>
+<h2>Términos y Política de privacidad</h2>
+<div style="font-size:13px;line-height:1.55;color:var(--muted)">
+<p><b style="color:#fff">Qué datos guardamos.</b> Nombre, país, deporte, referencias, enlace a tu red social y tu correo. Tu correo es privado: nunca se muestra en la página.</p>
+<p style="margin-top:8px"><b style="color:#fff">Qué es público.</b> Tu nombre, país, deporte y referencias aparecen en el mapa. El enlace a tu red social también, salvo si eres menor de edad.</p>
+<p style="margin-top:8px"><b style="color:#fff">Menores de edad.</b> Se puede participar desde los 13 años y, si eres menor de 18, con autorización de tu acudiente. Del perfil de un menor no se muestra el enlace a redes sociales y los mensajes se dirigen a su acudiente. No guardamos tu fecha de nacimiento.</p>
+<p style="margin-top:8px"><b style="color:#fff">Tu acudiente</b> declara que es el representante legal del menor, que autoriza publicar su perfil con estos datos y que puede pedir en cualquier momento que se oculte o se elimine.</p>
+<p style="margin-top:8px"><b style="color:#fff">Mensajes.</b> Quienes inician sesión pueden escribirte a través de la plataforma, sin ver tu correo. Está prohibido el acoso, el contenido sexual y la suplantación; los perfiles que lo incumplan se ocultan.</p>
+<p style="margin-top:8px"><b style="color:#fff">Tus derechos.</b> Puedes pedir ver, corregir o borrar tus datos, conforme a la ley colombiana de protección de datos personales (Ley 1581 de 2012).</p>
+<p style="margin-top:8px"><i>Texto de ejemplo: conviene que un abogado lo revise antes del lanzamiento. Solo está en español.</i></p></div>
+<button class="primary full">Entendido</button></dialog>`);
+let backTo=null;
+document.addEventListener("click",e=>{ const l=e.target.closest("[data-terms]"); if(!l) return; e.preventDefault(); backTo=l.closest("dialog").id; open("#terms"); });
+$("#terms").addEventListener("close",()=>{ if(backTo){ const id=backTo; backTo=null; open("#"+id); } });
+$("#terms .x").onclick=$("#terms .primary").onclick=()=>$("#terms").close();
+form.querySelector("button.primary").insertAdjacentHTML("beforebegin",
+  '<label class="wide" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" name="terms" required style="width:auto;margin-top:3px"><span>Acepto los <a href="#" class="link" data-terms>Términos y Política de privacidad</a></span></label>');
+
 /* --- Registrar un jugador: se guarda en la base de datos --- */
 document.addEventListener("submit",async e=>{
   if(e.target!==form) return;
@@ -78,7 +118,7 @@ document.addEventListener("submit",async e=>{
   if(!/^https?:\/\//i.test(d.link)) return toast("El enlace debe empezar por https://");
   if(!user) return askLogin(null);
   const c=country(d.country), iso=isoOf(c[1]), minor=wasMinor;
-  const {data,error}=await sb.from("players").insert({name:d.name,country_iso:iso,sport:d.sport,bio:d.bio,link:d.link,gender:d.gender,
+  const {data,error}=await sb.from("players").insert({name:d.name,country_iso:iso,sport:d.sport,bio:d.bio,link:d.link,gender:d.gender,terms_version:TERMS_VERSION,
     lat:+d.lat,lng:+d.lng,minor,guardian_email:minor?d.guardian:null,consent:minor}).select("id").single();
   if(error) return toast("No se pudo guardar: "+error.message);
   known.add(data.id);
@@ -98,6 +138,9 @@ $("#messageForm").onsubmit=async e=>{
 
 /* --- Textos nuevos y traducciones --- */
 ROWS.push(...`Continuar con Google|Continue with Google|Continuar com Google|Continuer avec Google|Weiter mit Google|使用Google继续|Googleで続ける|المتابعة باستخدام Google
+Acepto los|I accept the|Aceito os|J'accepte les|Ich akzeptiere die|我同意|同意します：|أوافق على
+Términos y Política de privacidad|Terms and Privacy Policy|Termos e Política de Privacidade|Conditions et Politique de confidentialité|Nutzungsbedingungen und Datenschutz|条款和隐私政策|利用規約とプライバシーポリシー|الشروط وسياسة الخصوصية
+Entendido|Got it|Entendi|Compris|Verstanden|明白了|了解|فهمت
 Salir|Sign out|Sair|Déconnexion|Abmelden|退出|ログアウト|خروج
 Contraseña|Password|Senha|Mot de passe|Passwort|密码|パスワード|كلمة المرور
 Crear cuenta|Create account|Criar conta|Créer un compte|Konto erstellen|创建账号|アカウント作成|إنشاء حساب
