@@ -41,12 +41,13 @@ form.querySelector("button:not([type])").classList.add("wide");
 form.elements.birth.addEventListener("click",()=>{ try{ form.elements.birth.showPicker(); }catch{} });
 
 const cv=$("#avatarBox canvas"), box0=$("#avatarBox"), R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
-cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;display:block";
-box0.style.cssText+=";position:relative;overflow:hidden";
-R.setPixelRatio(Math.min(devicePixelRatio,2));
-const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(34,1,.1,100);
+/* Tamaño FIJO: el lienzo siempre mide 300x400 por dentro y nunca se vuelve a medir */
+box0.style.cssText+=";position:relative;overflow:hidden;height:400px;align-self:start";
+cv.style.cssText="position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;width:auto;aspect-ratio:3/4;display:block";
+R.setPixelRatio(2); R.setSize(300,400,false);
+const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(34,300/400,.1,100);
 cam.position.set(0,2.4,10.5); cam.lookAt(0,1.4,0);
-let fig=null, ground=null, figKey="", sizeKey="";
+let fig=null, ground=null, figKey="";
 (function loop(t=0){
   if($("#register").open){
     const key=form.elements.sport.value+form.elements.gender.value;
@@ -54,8 +55,6 @@ let fig=null, ground=null, figKey="", sizeKey="";
       const sp=form.elements.sport.value; fig=makeFigure(sp,form.elements.gender.value); sc.add(fig.g);
       ground=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.9,.1,48),mat(GROUND[sp]||GROUND.Otro)); ground.position.y=-.08; sc.add(ground); }
     const cap=(EMOJI[form.elements.sport.value]||"🏅")+" "+T(form.elements.sport.value); if($("#avatarCap").textContent!==cap) $("#avatarCap").textContent=cap;
-    const w=box0.clientWidth,h=box0.clientHeight;
-    if(w&&h&&(sizeKey!==w+"x"+h)){ sizeKey=w+"x"+h; R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
     const s=Math.sin(t/180)*.5; fig.g.rotation.y=t/1400;
     fig.legs[0].rotation.x=s; fig.legs[1].rotation.x=-s; fig.arms[0].rotation.x=-s; fig.arms[1].rotation.x=s;
     R.render(sc,cam);
