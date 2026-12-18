@@ -12,7 +12,7 @@ Simulación: no escribas una contraseña real.|Simulation only.|Apenas simulaç�
 Tu nombre|Your name|Seu nome|Ton nom|Dein Name|你的名字|お名前|اسمك
 Tu correo|Your email|Seu e-mail|Ton e-mail|Deine E-Mail|你的邮箱|メールアドレス|بريدك
 Entrar|Enter|Entrar|Entrer|Weiter|进入|入る|دخول
-Su correo permanece oculto. El envío es simulado.|Their email stays hidden. Sending is simulated.|O e-mail fica oculto. Envio simulado.|Son e-mail reste caché. Envoi simulé.|E-Mail bleibt verborgen. Versand simuliert.|邮箱保密，发送为模拟。|メールは非公開。送信は模擬です。|البريد مخفي والإرسال تجريبي.
+Su correo permanece oculto.|Their email stays hidden.|O e-mail fica oculto.|Son e-mail reste caché.|E-Mail bleibt verborgen.|邮箱保密。|メールは非公開。|البريد مخفي.
 Asunto|Subject|Assunto|Objet|Betreff|主题|件名|الموضوع
 Mensaje|Message|Mensagem|Message|Nachricht|消息|メッセージ|الرسالة
 Enviar mensaje|Send message|Enviar mensagem|Envoyer|Senden|发送|送信|إرسال
@@ -156,3 +156,4 @@ if(globe){
     $("#mode").textContent=isNight?"☀️":"🌙";
   };
 }
+
