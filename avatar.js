@@ -40,11 +40,13 @@ form.elements.bio.closest("label").classList.add("wide"); $("#guardian").classLi
 form.querySelector("button:not([type])").classList.add("wide");
 form.elements.birth.addEventListener("click",()=>{ try{ form.elements.birth.showPicker(); }catch{} });
 
-const cv=$("#avatarBox canvas"), R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+const cv=$("#avatarBox canvas"), box0=$("#avatarBox"), R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;display:block";
+box0.style.cssText+=";position:relative;overflow:hidden";
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(34,1,.1,100);
 cam.position.set(0,2.4,10.5); cam.lookAt(0,1.4,0);
-let fig=null, ground=null, figKey="";
+let fig=null, ground=null, figKey="", sizeKey="";
 (function loop(t=0){
   if($("#register").open){
     const key=form.elements.sport.value+form.elements.gender.value;
@@ -52,8 +54,8 @@ let fig=null, ground=null, figKey="";
       const sp=form.elements.sport.value; fig=makeFigure(sp,form.elements.gender.value); sc.add(fig.g);
       ground=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.9,.1,48),mat(GROUND[sp]||GROUND.Otro)); ground.position.y=-.08; sc.add(ground); }
     const cap=(EMOJI[form.elements.sport.value]||"🏅")+" "+T(form.elements.sport.value); if($("#avatarCap").textContent!==cap) $("#avatarCap").textContent=cap;
-    const w=cv.clientWidth,h=cv.clientHeight;
-    if(cv.width!==w*R.getPixelRatio()||cv.height!==h*R.getPixelRatio()){ R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
+    const w=box0.clientWidth,h=box0.clientHeight;
+    if(w&&h&&(sizeKey!==w+"x"+h)){ sizeKey=w+"x"+h; R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
     const s=Math.sin(t/180)*.5; fig.g.rotation.y=t/1400;
     fig.legs[0].rotation.x=s; fig.legs[1].rotation.x=-s; fig.arms[0].rotation.x=-s; fig.arms[1].rotation.x=s;
     R.render(sc,cam);
