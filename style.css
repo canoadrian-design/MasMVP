@@ -48,15 +48,18 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;back
 #brand{padding:8px 14px}
 @media(max-width:760px){#brand{left:50%;right:auto;transform:translateX(-50%)}#top{top:calc(78px + env(safe-area-inset-top))}}
 
-/* Registro horizontal con vista previa del avatar */
-#register{width:min(900px,95vw)}
-#registerForm{display:grid;grid-template-columns:1fr 1fr 240px;column-gap:18px;align-items:start}
-#registerForm .wide{grid-column:1/3}
-#avatarBox{grid-column:3;grid-row:1/span 7;align-self:stretch;min-height:320px;border:1px solid var(--line);border-radius:14px;background:radial-gradient(circle at 50% 30%,rgba(255,26,43,.22),rgba(0,0,0,.35))}
-#avatarBox canvas{width:100%;height:100%;display:block}
+/* Registro horizontal: avatar a la izquierda, datos a la derecha */
+#register{width:min(940px,95vw)}
+#register h2{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+#registerForm{display:grid;grid-template-columns:300px 1fr 1fr;column-gap:20px;align-items:start}
+#registerForm .wide{grid-column:2/4}
+#avatarBox{position:relative;grid-column:1;grid-row:1/span 8;align-self:stretch;min-height:400px;margin-top:11px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 35%,rgba(255,26,43,.25),rgba(0,0,0,.45))}
+#avatarBox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#avatarCap{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-weight:600;font-size:15px;text-shadow:0 2px 6px #000}
 #who{display:block;margin-top:2px;color:#fff;font-weight:600}
 @media(max-width:760px){
   #registerForm{grid-template-columns:1fr}
   #registerForm>*,#registerForm .wide,#avatarBox{grid-column:1;grid-row:auto}
-  #avatarBox{order:-1;height:200px;min-height:0;align-self:auto}
+  #avatarBox{order:-1;height:230px;min-height:0;align-self:auto}
+}
 }
