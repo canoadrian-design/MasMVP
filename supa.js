@@ -101,7 +101,6 @@ document.body.insertAdjacentHTML("beforeend",`<dialog id="terms"><button class="
 <p style="margin-top:8px"><b style="color:#fff">Tu acudiente</b> declara que es el representante legal del menor, que autoriza publicar su perfil con estos datos y que puede pedir en cualquier momento que se oculte o se elimine.</p>
 <p style="margin-top:8px"><b style="color:#fff">Mensajes.</b> Quienes inician sesión pueden escribirte a través de la plataforma, sin ver tu correo. Está prohibido el acoso, el contenido sexual y la suplantación; los perfiles que lo incumplan se ocultan.</p>
 <p style="margin-top:8px"><b style="color:#fff">Tus derechos.</b> Puedes pedir ver, corregir o borrar tus datos, conforme a la ley colombiana de protección de datos personales (Ley 1581 de 2012).</p>
-<p style="margin-top:8px"><i>Texto de ejemplo: conviene que un abogado lo revise antes del lanzamiento. Solo está en español.</i></p></div>
 <button class="primary full">Entendido</button></dialog>`);
 let backTo=null;
 document.addEventListener("click",e=>{ const l=e.target.closest("[data-terms]"); if(!l) return; e.preventDefault(); backTo=l.closest("dialog").id; open("#terms"); });
