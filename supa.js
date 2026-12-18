@@ -6,7 +6,7 @@ const SUPABASE_URL="https://dmehelxwfzdhkcvebquo.supabase.co";
 const AD_ENDPOINT="";
 /* Cloudflare Turnstile (gratis): comprueba que quien crea la cuenta no es un robot.
    Pega aquí la "Site key" (la pública). Vacío = sin verificación. */
-const TURNSTILE_SITE_KEY="";
+const TURNSTILE_SITE_KEY="0x4AAAAAAG2lOzHmXThiB5Bg";
 const TERMS_VERSION="2026-12";
 const SUPABASE_KEY="sb_publishable_ILzTJUDJ56BX8MXZH2paBA_NT2vxRrT";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
