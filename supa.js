@@ -3,13 +3,35 @@
 const SUPABASE_URL="https://dmehelxwfzdhkcvebquo.supabase.co";
 /* Formspree (o similar) para recibir las solicitudes de publicidad en tu Gmail SIN mostrarlo en la página.
    Crea un formulario con tu correo y pega aquí su dirección, por ejemplo: "https://formspree.io/f/abcdwxyz" */
-const AD_ENDPOINT="https://formspree.io/f/xyejdbpl";
+const AD_ENDPOINT="";
 /* Cloudflare Turnstile (gratis): comprueba que quien crea la cuenta no es un robot.
    Pega aquí la "Site key" (la pública). Vacío = sin verificación. */
-const TURNSTILE_SITE_KEY="0x4AAAAAAG2lOzHmXThiB5Bg";
+const TURNSTILE_SITE_KEY="";
 const TERMS_VERSION="2026-12";
 const SUPABASE_KEY="sb_publishable_ILzTJUDJ56BX8MXZH2paBA_NT2vxRrT";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+/* --- Turnstile (se carga una sola vez) --- */
+let tsQueue=null;
+function withTurnstile(ok,fail){
+  if(window.turnstile) return ok();
+  if(!tsQueue){ tsQueue=[]; const t=document.createElement("script"); t.async=true;
+    t.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    t.onload=()=>tsQueue.forEach(f=>f()); t.onerror=()=>{ tsQueue.fails.forEach(f=>f()); }; tsQueue.fails=[]; document.head.append(t); }
+  tsQueue.push(ok); if(fail) tsQueue.fails.push(fail);
+}
+/* --- Puerta anti-robot al entrar (cámbiala a false para quitarla) ---
+   OJO: esta comprobación es de la página; la protección real del registro está en Supabase. */
+const GATE=true;
+if(TURNSTILE_SITE_KEY&&GATE&&!sessionStorage.getItem("human")){
+  $("#welcome").close();
+  document.body.insertAdjacentHTML("beforeend",'<dialog id="gate" style="text-align:center;width:min(360px,92vw)"><img src="logo.png" alt="MasMPV" style="height:60px"><p style="margin:12px 0">Verificando que eres una persona…</p><div id="gateBox" style="display:flex;justify-content:center;min-height:65px"></div><p class="muted" id="gateMsg"></p></dialog>');
+  const g=$("#gate"); g.addEventListener("cancel",e=>e.preventDefault()); g.showModal();
+  withTurnstile(()=>turnstile.render("#gateBox",{sitekey:TURNSTILE_SITE_KEY,theme:"dark",
+    callback:()=>{ sessionStorage.setItem("human","1"); g.close(); g.remove(); open("#welcome"); },
+    "error-callback":()=>$("#gateMsg").textContent="No se pudo verificar. Recarga la página."}),
+    ()=>$("#gateMsg").textContent="No se pudo cargar la verificación. Desactiva bloqueadores y recarga.");
+}
 
 /* --- Jugadores compartidos: se cargan al entrar y cada 30 segundos --- */
 const known=new Set();
@@ -20,7 +42,13 @@ async function loadPlayers(){
   for(const r of data) if(!known.has(r.id)){ known.add(r.id); const p=fromRow(r); players.push(p); if(globe) addPerson(p); }
   count();
 }
-loadPlayers(); setInterval(loadPlayers,30000);
+async function loadDonations(){
+  const {data,error}=await sb.from("active_donations").select("expires_at");
+  if(error||!data) return;
+  meteorUntil=data.reduce((m,r)=>Math.max(m,new Date(r.expires_at).getTime()),0);   // el meteorito dura hasta que venza la última donación
+}
+loadPlayers(); loadDonations(); setInterval(()=>{ loadPlayers(); loadDonations(); },30000);
+$("#support .muted").insertAdjacentHTML("afterend",'<p class="muted" style="font-size:12px;margin-top:8px">☄️ Cuando se confirme tu donación, aparecerá un meteorito en el mundo durante una hora.</p>');
 
 /* --- Sesión real con Google (Supabase) --- */
 function setUser(s){
@@ -29,6 +57,31 @@ function setUser(s){
   session=user?user.name:null; $("#logout").hidden=!user; $("#who").textContent=user?"👤 "+user.name:"";
 }
 $("#brand").insertAdjacentHTML("beforeend",'<small id="who"></small>');
+let mine=null;
+const baseSetUser=setUser; setUser=s=>{ baseSetUser(s); loadMine(); };
+function label(el,key){ el.textContent=T(key); texts.push([el.firstChild,key,key]); }
+const setCreateLabel=()=>label($("#create"),mine?"✏️ Editar mi jugador":"+ Crear tu jugador");
+async function loadMine(){
+  if(!user){ mine=null; return setCreateLabel(); }
+  const {data}=await sb.from("players").select("*").maybeSingle();   // por las reglas, solo devuelve el tuyo
+  mine=data||null; setCreateLabel();
+}
+const regTitle=$("#register h2"), regBtn=form.querySelector("button.primary");
+function openNew(){
+  form.reset(); form.dataset.mode=""; form.elements.country.value="Colombia"; fillCoords(); $("#guardian").hidden=true;
+  form.elements.birth.closest("label").hidden=false; form.elements.birth.required=true;
+  form.elements.email.value=user?.email||""; form.elements.email.readOnly=!!user?.google;
+  label(regTitle,"Crea tu jugador"); label(regBtn,"Publicar mi jugador"); open("#register");
+}
+function openEdit(){
+  form.reset(); form.dataset.mode="edit"; const f=form.elements;
+  f["name"].value=mine.name; f.country.value=esNames.of(mine.country_iso); f.sport.value=mine.sport; f.gender.value=mine.gender||"m";
+  f.bio.value=mine.bio; f.link.value=mine.link; f.lat.value=mine.lat; f.lng.value=mine.lng; f.email.value=user?.email||"";
+  f.terms.checked=true; f.birth.required=false; f.birth.closest("label").hidden=true; $("#guardian").hidden=true;
+  f.guardian.required=f.consent.required=false;
+  label(regTitle,"Edita tu jugador"); label(regBtn,"Guardar cambios"); open("#register");
+}
+$("#create").onclick=()=>{ const go=async()=>{ await loadMine(); mine?openEdit():openNew(); }; session?go():askLogin(go); };
 $("#opts").insertAdjacentHTML("afterbegin",'<button id="logout" hidden>Salir</button>');
 $("#logout").onclick=()=>sb.auth.signOut();
 sb.auth.getSession().then(({data})=>setUser(data.session));
@@ -50,11 +103,7 @@ $("#loginForm").innerHTML=`<label>Tu nombre<input name="user" maxlength="50" aut
 
 /* --- Verificación anti-robot (Turnstile) --- */
 let captchaToken=null, captchaId=null;
-if(TURNSTILE_SITE_KEY){
-  const t=document.createElement("script"); t.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; t.async=true;
-  t.onload=()=>{ captchaId=turnstile.render("#captcha",{sitekey:TURNSTILE_SITE_KEY,theme:"dark",callback:k=>captchaToken=k,"expired-callback":()=>captchaToken=null}); };
-  document.head.append(t);
-}
+if(TURNSTILE_SITE_KEY) withTurnstile(()=>{ captchaId=turnstile.render("#captcha",{sitekey:TURNSTILE_SITE_KEY,theme:"dark",callback:k=>captchaToken=k,"expired-callback":()=>captchaToken=null}); });
 const needCaptcha=()=>{ if(TURNSTILE_SITE_KEY&&!captchaToken){ toast("Confirma que no eres un robot"); return true; } };
 const resetCaptcha=()=>{ captchaToken=null; if(captchaId!==null) try{ turnstile.reset(captchaId); }catch{} };
 
@@ -101,6 +150,7 @@ document.body.insertAdjacentHTML("beforeend",`<dialog id="terms"><button class="
 <p style="margin-top:8px"><b style="color:#fff">Tu acudiente</b> declara que es el representante legal del menor, que autoriza publicar su perfil con estos datos y que puede pedir en cualquier momento que se oculte o se elimine.</p>
 <p style="margin-top:8px"><b style="color:#fff">Mensajes.</b> Quienes inician sesión pueden escribirte a través de la plataforma, sin ver tu correo. Está prohibido el acoso, el contenido sexual y la suplantación; los perfiles que lo incumplan se ocultan.</p>
 <p style="margin-top:8px"><b style="color:#fff">Tus derechos.</b> Puedes pedir ver, corregir o borrar tus datos, conforme a la ley colombiana de protección de datos personales (Ley 1581 de 2012).</p>
+<p style="margin-top:8px"><i>Texto de ejemplo: conviene que un abogado lo revise antes del lanzamiento. Solo está en español.</i></p></div>
 <button class="primary full">Entendido</button></dialog>`);
 let backTo=null;
 document.addEventListener("click",e=>{ const l=e.target.closest("[data-terms]"); if(!l) return; e.preventDefault(); backTo=l.closest("dialog").id; open("#terms"); });
@@ -116,10 +166,22 @@ document.addEventListener("submit",async e=>{
   const d=Object.fromEntries(new FormData(form));
   if(!/^https?:\/\//i.test(d.link)) return toast("El enlace debe empezar por https://");
   if(!user) return askLogin(null);
+  if(form.dataset.mode==="edit"&&mine){
+    const c=country(d.country), iso=isoOf(c[1]);
+    const upd={name:d.name,country_iso:iso,sport:d.sport,bio:d.bio,link:d.link,lat:+d.lat,lng:+d.lng,gender:d.gender};
+    const {error}=await sb.from("players").update(upd).eq("id",mine.id);
+    if(error) return toast("No se pudo guardar: "+error.message);
+    Object.assign(mine,upd);
+    const p=players.find(x=>x.id===mine.id);
+    if(p){ Object.assign(p,{name:d.name,country:d.country,flag:c[1],sport:d.sport,gender:d.gender,bio:d.bio,link:mine.minor?"":d.link,lat:+d.lat,lng:+d.lng}); p.home=null;
+      const i=walkers.findIndex(w=>w.p===p); if(i>=0){ globe.scene().remove(walkers[i].g); walkers.splice(i,1); } addPerson(p); }
+    $("#register").close(); return toast("Cambios guardados");
+  }
   const c=country(d.country), iso=isoOf(c[1]), minor=wasMinor;
   const {data,error}=await sb.from("players").insert({name:d.name,country_iso:iso,sport:d.sport,bio:d.bio,link:d.link,gender:d.gender,terms_version:TERMS_VERSION,
     lat:+d.lat,lng:+d.lng,minor,guardian_email:minor?d.guardian:null,consent:minor}).select("id").single();
-  if(error) return toast("No se pudo guardar: "+error.message);
+  if(error){ if(error.code==="23505"){ loadMine(); return toast("Ya tienes un jugador: usa «Editar mi jugador»"); } return toast("No se pudo guardar: "+error.message); }
+  mine={id:data.id,minor,name:d.name,country_iso:iso,sport:d.sport,gender:d.gender,bio:d.bio,link:d.link,lat:+d.lat,lng:+d.lng}; setCreateLabel();
   known.add(data.id);
   const p={id:data.id,name:d.name,country:d.country,flag:c[1],sport:d.sport,gender:d.gender,bio:d.bio,link:minor?"":d.link,lat:+d.lat,lng:+d.lng,minor};
   players.push(p); count(); $("#register").close(); toast(`${p.name} ya está en el mapa`);
@@ -135,11 +197,19 @@ $("#messageForm").onsubmit=async e=>{
   e.target.reset(); $("#message").close(); toast(`Mensaje enviado a ${selected.name}`);
 };
 
+/* --- Aviso: al escribir, tu correo se comparte para que puedan responderte --- */
+$("#messageForm").insertAdjacentHTML("afterbegin",'<p class="muted" style="margin-top:10px;font-size:12px">Tu correo se compartirá con el deportista (o con su acudiente) para que pueda responderte.</p>');
+
 /* --- Textos nuevos y traducciones --- */
 ROWS.push(...`Continuar con Google|Continue with Google|Continuar com Google|Continuer avec Google|Weiter mit Google|使用Google继续|Googleで続ける|المتابعة باستخدام Google
 Acepto los|I accept the|Aceito os|J'accepte les|Ich akzeptiere die|我同意|同意します：|أوافق على
 Términos y Política de privacidad|Terms and Privacy Policy|Termos e Política de Privacidade|Conditions et Politique de confidentialité|Nutzungsbedingungen und Datenschutz|条款和隐私政策|利用規約とプライバシーポリシー|الشروط وسياسة الخصوصية
 Entendido|Got it|Entendi|Compris|Verstanden|明白了|了解|فهمت
+Tu correo se compartirá con el deportista (o con su acudiente) para que pueda responderte.|Your email will be shared with the athlete (or their guardian) so they can reply.|Seu e-mail será compartilhado com o atleta (ou responsável) para que possa responder.|Ton e-mail sera partagé avec le sportif (ou son tuteur) pour qu'il puisse répondre.|Deine E-Mail wird mit dem Sportler (oder Erziehungsberechtigten) geteilt, damit er antworten kann.|您的邮箱将分享给运动员（或其监护人）以便回复。|返信できるよう、あなたのメールは選手（または保護者）に共有されます。|سيتم مشاركة بريدك مع الرياضي (أو ولي أمره) ليتمكن من الرد.
+✏️ Editar mi jugador|✏️ Edit my player|✏️ Editar meu jogador|✏️ Modifier mon joueur|✏️ Meinen Spieler bearbeiten|✏️ 编辑我的球员|✏️ 選手を編集|✏️ تعديل لاعبي
+Edita tu jugador|Edit your player|Edite seu jogador|Modifie ton joueur|Spieler bearbeiten|编辑你的球员|選手を編集|عدّل لاعبك
+Guardar cambios|Save changes|Salvar alterações|Enregistrer|Änderungen speichern|保存更改|変更を保存|حفظ التغييرات
+☄️ Cuando se confirme tu donación, aparecerá un meteorito en el mundo durante una hora.|☄️ Once your donation is confirmed, a meteor will appear over the world for one hour.|☄️ Quando sua doação for confirmada, um meteoro aparecerá no mundo por uma hora.|☄️ Une fois ton don confirmé, une météorite apparaîtra sur le monde pendant une heure.|☄️ Sobald deine Spende bestätigt ist, erscheint eine Stunde lang ein Meteor.|☄️ 捐赠确认后，世界上会出现一颗流星，持续一小时。|☄️ 寄付が確認されると、1時間流れ星が現れます。|☄️ عند تأكيد تبرعك سيظهر نيزك في العالم لمدة ساعة.
 Salir|Sign out|Sair|Déconnexion|Abmelden|退出|ログアウト|خروج
 Contraseña|Password|Senha|Mot de passe|Passwort|密码|パスワード|كلمة المرور
 Crear cuenta|Create account|Criar conta|Créer un compte|Konto erstellen|创建账号|アカウント作成|إنشاء حساب

@@ -62,4 +62,5 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;back
   #registerForm>*,#registerForm .wide,#avatarBox{grid-column:1;grid-row:auto}
   #avatarBox{order:-1;height:260px!important;min-height:0;align-self:auto}
 }
-}
+
+[hidden]{display:none!important}

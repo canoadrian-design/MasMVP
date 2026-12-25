@@ -58,6 +58,7 @@ $("#create").onclick=()=>{
 /* Validación antes de que el formulario original lo publique */
 document.addEventListener("submit",e=>{
   if(e.target!==form) return;
+  if(form.dataset.mode==="edit"){ wasMinor=!!(typeof mine!=="undefined"&&mine&&mine.minor); return; }
   const age=ageOf(form.elements.birth.value); wasMinor=age<18; form.dataset.n=players.length;
   if(!(age>=MIN_AGE&&age<=100)){
     e.preventDefault(); e.stopImmediatePropagation();

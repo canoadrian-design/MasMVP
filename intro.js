@@ -44,7 +44,6 @@ open("#welcome");
    Simulado: se activa al pulsar una opción de donación, no confirma el pago. */
 const DURATION=60*60*1000, KEY="meteorUntil";
 let meteorUntil=0;
-try{ meteorUntil=+localStorage.getItem(KEY)||0; }catch{}
 
 if(globe){
   const meteor=new THREE.Group(), R=globe.getGlobeRadius()*1.35;
@@ -67,9 +66,3 @@ if(globe){
     requestAnimationFrame(fly);
   })();
 }
-$("#donations").addEventListener("click",e=>{
-  if(!e.target.closest("a")) return;
-  meteorUntil=Date.now()+DURATION;
-  try{ localStorage.setItem(KEY,meteorUntil); }catch{}
-  $("#support").close(); toast("☄️ ¡Gracias! Tu meteorito estará 1 hora");
-});
