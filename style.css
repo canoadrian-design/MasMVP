@@ -64,3 +64,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;back
 }
 
 [hidden]{display:none!important}
+
+/* El aviso flotante queda por ENCIMA de los cuadros abiertos */
+#toast[popover]{top:auto;right:auto;margin:0;border:0;display:none}
+#toast[popover]:popover-open{display:block}

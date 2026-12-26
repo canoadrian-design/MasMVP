@@ -2,7 +2,7 @@
 /* ===== CONFIGURA AQUÍ tus enlaces ===== */
 const CONFIG = {
   donations: [["Invitar un café","https://ko-fi.com/"],["PayPal","https://paypal.me/"],["Patrocinar en GitHub","https://github.com/sponsors"]],
-  social: {Instagram:"https://instagram.com/",TikTok:"https://tiktok.com/",X:"https://x.com/",GitHub:"https://github.com/"}
+  social: {Instagram:"https://instagram.com/",TikTok:"https://tiktok.com/",GitHub:"https://github.com/"}
 };
 const ICONS = {
   Instagram:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',

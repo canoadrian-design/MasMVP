@@ -124,3 +124,36 @@ Nueva contraseña|New password|Nova senha|Nouveau mot de passe
 Guardar contraseña|Save password|Salvar senha|Enregistrer`.split("\n").map(l=>l.split("|")));
 { const seen=new Set(texts.map(t=>t[0])), tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   for(let n;(n=tw.nextNode());){ const k=n.textContent.trim(); if(!seen.has(n)&&ROWS.some(r=>r[0]===k)) texts.push([n,k,n.textContent]); } }
+
+
+/* ===== Aviso flotante siempre visible (antes lo tapaban los cuadros abiertos) ===== */
+{ const el=$("#toast");
+  if(el.showPopover){
+    el.setAttribute("popover","manual"); el.style.display="";
+    toast=function(msg){
+      el.textContent=msg; try{ el.hidePopover(); }catch{} el.showPopover();
+      clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ try{ el.hidePopover(); }catch{} },5000);
+    };
+  } }
+
+/* ===== Botón "Saber más de mí" (en lugar de Donar) ===== */
+const ABOUT_URL="https://tu-pagina.com";   // <<< CAMBIA >>> por la dirección de tu página web
+ROWS.push(...`👋 Saber más de mí|👋 Learn more about me|👋 Saiba mais sobre mim|👋 En savoir plus sur moi|👋 Mehr über mich|👋 了解更多关于我|👋 私について知る|👋 اعرف المزيد عني
+Reenviar confirmación|Resend confirmation|Reenviar confirmação|Renvoyer la confirmation|Bestätigung erneut senden|重新发送确认邮件|確認メールを再送|إعادة إرسال التأكيد`.split("\n").map(l=>l.split("|")));
+{ const b=$("#donate"); b.textContent=T("👋 Saber más de mí"); texts.push([b.firstChild,"👋 Saber más de mí","👋 Saber más de mí"]);
+  b.onclick=()=>window.open(ABOUT_URL,"_blank","noopener"); }
+
+/* ===== Reenviar el correo de confirmación ===== */
+$("#forgot").insertAdjacentHTML("afterend",' <span class="muted">·</span> <a href="#" class="link" id="resendConf" style="display:inline-block;margin-top:8px;font-size:13px">Reenviar confirmación</a>');
+$("#resendConf").onclick=async e=>{
+  e.preventDefault(); const email=$("#loginForm [name=email]").value.trim();
+  if(!email) return toast("Escribe tu correo arriba y vuelve a pulsar");
+  if(needCaptcha()) return;
+  const {error}=await sb.auth.resend({type:"signup",email,options:{emailRedirectTo:location.origin+location.pathname,captchaToken:captchaToken||undefined}});
+  resetCaptcha();
+  toast(error?"No se pudo reenviar: "+error.message:"Te reenviamos el correo de confirmación. Revisa también Spam.");
+};
+/* Al volver desde el enlace del correo, avisa que ya quedó confirmado */
+if(/type=signup/.test(location.hash)) whenReady(()=>toast("¡Correo confirmado! Ya puedes usar tu cuenta."));
+{ const seen=new Set(texts.map(t=>t[0])), tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  for(let n;(n=tw.nextNode());){ const k=n.textContent.trim(); if(!seen.has(n)&&ROWS.some(r=>r[0]===k)) texts.push([n,k,n.textContent]); } }
