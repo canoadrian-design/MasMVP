@@ -3,10 +3,10 @@
 const SUPABASE_URL="https://dmehelxwfzdhkcvebquo.supabase.co";
 /* Formspree (o similar) para recibir las solicitudes de publicidad en tu Gmail SIN mostrarlo en la página.
    Crea un formulario con tu correo y pega aquí su dirección, por ejemplo: "https://formspree.io/f/abcdwxyz" */
-const AD_ENDPOINT="";
+const AD_ENDPOINT="https://formspree.io/f/xyejdbpl";
 /* Cloudflare Turnstile (gratis): comprueba que quien crea la cuenta no es un robot.
    Pega aquí la "Site key" (la pública). Vacío = sin verificación. */
-const TURNSTILE_SITE_KEY="";
+const TURNSTILE_SITE_KEY="0x4AAAAAAG2lOzHmXThiB5Bg";
 const TERMS_VERSION="2026-12";
 const SUPABASE_KEY="sb_publishable_ILzTJUDJ56BX8MXZH2paBA_NT2vxRrT";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
