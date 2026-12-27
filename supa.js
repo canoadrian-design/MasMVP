@@ -11,7 +11,7 @@ const TERMS_VERSION="2026-12";
 const SUPABASE_KEY="sb_publishable_ILzTJUDJ56BX8MXZH2paBA_NT2vxRrT";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-* --- Turnstile (se carga una sola vez) --- */
+/* --- Turnstile (se carga una sola vez) --- */
 let tsQueue=null;
 function withTurnstile(ok,fail){
   if(window.turnstile) return ok();
