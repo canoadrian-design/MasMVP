@@ -4,9 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MasMPV</title>
-<link rel="icon" type="image/png" href="favicon.png">
+<script>
+/* VERSIÓN: cambia este número cada vez que subas archivos nuevos a GitHub, y todos los navegadores descargarán lo nuevo. */
+var V="2026122601";
+document.write('<link rel="icon" type="image/png" href="favicon.png?v='+V+'"><link rel="stylesheet" href="style.css?v='+V+'">');
+</script>
+
+
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+
 </head>
 <body>
 <div id="globe"></div>
@@ -72,16 +78,8 @@
   <div id="donations"></div>
 </dialog>
 
-<script src="lib.js"></script>
-<script src="textures.js"></script>
-<script src="geo.js"></script>
-<script src="script.js"></script>
-<script src="extra.js"></script>
-<script src="intro.js"></script>
-<script src="auth.js"></script>
-<script src="avatar.js"></script>
-<script src="lib2.js"></script>
-<script src="supa.js"></script>
-<script src="safety.js"></script>
+<script>
+["lib.js","textures.js","geo.js","script.js","extra.js","intro.js","auth.js","avatar.js","lib2.js","supa.js","safety.js"].forEach(function(f){ document.write('<script src="'+f+'?v='+V+'"><\/script>'); });
+</script>
 </body>
 </html>
