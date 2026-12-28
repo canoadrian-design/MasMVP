@@ -33,7 +33,7 @@ $("#forgot").onclick=async e=>{
   resetCaptcha();
   toast(error?"No se pudo enviar: "+error.message:"Si el correo existe, te enviamos un enlace para cambiar la contraseña");
 };
-sb.auth.onAuthStateChange(ev=>{ if(ev==="PASSWORD_RECOVERY") whenReady(()=>open("#newpass")); });
+sb.auth.onAuthStateChange(ev=>{ if(ev==="PASSWORD_RECOVERY"&&!window.__otpFlow) whenReady(()=>open("#newpass")); });
 $("#newpass form").onsubmit=async e=>{
   e.preventDefault();
   const {error}=await sb.auth.updateUser({password:new FormData(e.target).get("p")});
